@@ -7,14 +7,12 @@ use lib::pathplanner;
 use std::ffi::OsStr;
 use std::{
     fs::File,
-    io::{Result},
+    io::Result,
     path::{Path, PathBuf},
 };
 use walkdir::{DirEntry, WalkDir};
 
-use crate::lib::{
-    plot::{self, Plotter},
-};
+use crate::lib::plot::{self, Plotter};
 
 mod lib {
     pub mod chor;
@@ -301,240 +299,245 @@ impl eframe::App for PathFlip {
                 });
         }
         egui::CentralPanel::default().show(ctx, |ui| {
-            if ui.button("Config").clicked() {
-                self.modal_open = true;
-            }
+            egui::ScrollArea::vertical()
+                .auto_shrink([false; 2])
+                .show(ui, |ui| {
+                    if ui.button("Config").clicked() {
+                        self.modal_open = true;
+                    }
 
-            ui.label("Drag-and-drop or select file").highlight();
+                    ui.label("Drag-and-drop or select file").highlight();
 
-            if !self.dropped_files.is_empty() {
-                ui.group(|ui| {
-                    ui.label("Dropped files:");
+                    if !self.dropped_files.is_empty() {
+                        ui.group(|ui| {
+                            ui.label("Dropped files:");
 
-                    for file in self.dropped_files.clone() {
-                        let mut info = if let Some(path) = &file.path {
-                            path.display().to_string()
-                        } else if !file.name.is_empty() {
-                            file.name.clone()
-                        } else {
-                            "???".to_owned()
-                        };
+                            for file in self.dropped_files.clone() {
+                                let mut info = if let Some(path) = &file.path {
+                                    path.display().to_string()
+                                } else if !file.name.is_empty() {
+                                    file.name.clone()
+                                } else {
+                                    "???".to_owned()
+                                };
 
-                        let mut additional_info = vec![];
+                                let mut additional_info = vec![];
 
-                        if !file.mime.is_empty() {
-                            additional_info.push(format!("type: {}", file.mime));
-                        }
-                        if let Some(bytes) = &file.bytes {
-                            additional_info.push(format!("{} bytes", bytes.len()));
-                        }
-                        if !additional_info.is_empty() {
-                            info += &format!(" ({})", additional_info.join(", "));
-                        }
+                                if !file.mime.is_empty() {
+                                    additional_info.push(format!("type: {}", file.mime));
+                                }
+                                if let Some(bytes) = &file.bytes {
+                                    additional_info.push(format!("{} bytes", bytes.len()));
+                                }
+                                if !additional_info.is_empty() {
+                                    info += &format!(" ({})", additional_info.join(", "));
+                                }
 
-                        if ui.button(info).clicked() {
-                            if let Some(path) = &file.path {
-                                self.load_file(path);
+                                if ui.button(info).clicked() {
+                                    if let Some(path) = &file.path {
+                                        self.load_file(path);
+                                    }
+                                }
                             }
-                        }
-                    }
 
-                    if ui.button("Clear").clicked() {
-                        self.dropped_files.clear();
-                    }
-                });
-            }
-
-            ui.horizontal(|ui| {
-                if ui.button("Open file…").clicked() {
-                    if let Some(path) = rfd::FileDialog::new().pick_file() {
-                        self.load_file(&path);
-                    }
-                }
-
-                if ui.button("Open folder...").clicked() {
-                    if let Some(path) = rfd::FileDialog::new().pick_folder() {
-                        self.dropped_files
-                            .extend(collect_files(&path, &["auto", "path", "traj"]));
-                    }
-                }
-
-                if self.picked_path.is_some() {
-                    if ui.button("Close File").clicked() {
-                        self.picked_path = None;
-                        self.path_is_valid_file = false;
-                        self.auto_files.clear();
-                        self.outputname.clear();
-                        self.outputname_valid = false;
-                        self.write_status.clear();
-                        ctx.style_mut(|f| {
-                            f.visuals.override_text_color = None;
+                            if ui.button("Clear").clicked() {
+                                self.dropped_files.clear();
+                            }
                         });
                     }
-                }
-            });
 
-            if let Some(picked_path) = &self.picked_path {
-                ui.horizontal(|ui| {
-                    ui.label("Selected file:");
-                    ui.label(RichText::new(picked_path).monospace().color(
-                        if self.path_is_valid_file {
-                            egui::Color32::GREEN
-                        } else {
-                            egui::Color32::RED
-                        },
-                    ));
-                });
-            }
+                    ui.horizontal(|ui| {
+                        if ui.button("Open file…").clicked() {
+                            if let Some(path) = rfd::FileDialog::new().pick_file() {
+                                self.load_file(&path);
+                            }
+                        }
 
-            if ui
-                .checkbox(
-                    &mut self.flip_same_alliance,
-                    "Flip across the Y axis (same alliance right/left)",
-                )
-                .changed()
-            {
-                self.recalc_path = true;
-            }
-            ui.checkbox(
-                &mut self.use_curr_dir,
-                "Use Selected Path Directory for output",
-            );
-            if let Some(picked_p) = &self.picked_path {
-                let outputnamelabel = ui.label(format!(
-                    "Output file name -- {}",
-                    PathBuf::from(picked_p)
-                        .file_name()
-                        .unwrap()
-                        .display()
-                        .to_string()
-                ));
-                if self.use_curr_dir {
-                    self.dir_prefx = PathBuf::from(picked_p)
-                        .parent()
-                        .unwrap()
-                        .display()
-                        .to_string()
-                        + "\\";
-                } else {
-                    self.dir_prefx = "C:\\".to_string();
-                }
-                ui.horizontal(|ui| {
-                    ui.label(&self.dir_prefx);
-                    ui.add_enabled(
-                        self.path_is_valid_file && self.picked_path.is_some(),
-                        egui::TextEdit::singleline(&mut self.outputname).background_color(
-                            if self.outputname_valid {
-                                egui::Visuals::dark().extreme_bg_color
-                            } else {
-                                egui::Color32::DARK_RED
-                            },
-                        ),
-                    )
-                    .labelled_by(outputnamelabel.id);
-                    ui.label(".".to_string() + &self.path_type.get_ext());
-                });
-                if let FlipFileType::PathplannerAuto {
-                    is_chor: is_chorchor,
-                } = self.path_type
-                {
-                    for i in 0..self.auto_files.len() {
-                        let sublabelname = ui.label(format!(
-                            "Path {} -- {}",
-                            i + 1,
-                            self.auto_files[i]
+                        if ui.button("Open folder...").clicked() {
+                            if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                                self.dropped_files
+                                    .extend(collect_files(&path, &["auto", "path", "traj"]));
+                            }
+                        }
+
+                        if self.picked_path.is_some() {
+                            if ui.button("Close File").clicked() {
+                                self.picked_path = None;
+                                self.path_is_valid_file = false;
+                                self.auto_files.clear();
+                                self.outputname.clear();
+                                self.outputname_valid = false;
+                                self.write_status.clear();
+                                ctx.style_mut(|f| {
+                                    f.visuals.override_text_color = None;
+                                });
+                            }
+                        }
+                    });
+
+                    if let Some(picked_path) = &self.picked_path {
+                        ui.horizontal(|ui| {
+                            ui.label("Selected file:");
+                            ui.label(RichText::new(picked_path).monospace().color(
+                                if self.path_is_valid_file {
+                                    egui::Color32::GREEN
+                                } else {
+                                    egui::Color32::RED
+                                },
+                            ));
+                        });
+                    }
+
+                    if ui
+                        .checkbox(
+                            &mut self.flip_same_alliance,
+                            "Flip across the Y axis (same alliance right/left)",
+                        )
+                        .changed()
+                    {
+                        self.recalc_path = true;
+                    }
+                    ui.checkbox(
+                        &mut self.use_curr_dir,
+                        "Use Selected Path Directory for output",
+                    );
+                    if let Some(picked_p) = &self.picked_path {
+                        let outputnamelabel = ui.label(format!(
+                            "Output file name -- {}",
+                            PathBuf::from(picked_p)
                                 .file_name()
                                 .unwrap()
                                 .display()
                                 .to_string()
                         ));
                         if self.use_curr_dir {
-                            self.auto_file_prefs[i] =
-                                self.auto_files[i].parent().unwrap().display().to_string() + "\\";
+                            self.dir_prefx = PathBuf::from(picked_p)
+                                .parent()
+                                .unwrap()
+                                .display()
+                                .to_string()
+                                + "\\";
                         } else {
-                            self.auto_file_prefs[i] = "C:\\".to_string();
+                            self.dir_prefx = "C:\\".to_string();
                         }
-                        self.auto_file_valids[i] = outputfile_valid_list(
-                            &self.auto_file_names[i],
-                            &self.auto_files[i].display().to_string(),
-                            &self.auto_file_names[0..i],
-                        );
                         ui.horizontal(|ui| {
-                            ui.label(&self.auto_file_prefs[i]);
+                            ui.label(&self.dir_prefx);
                             ui.add_enabled(
                                 self.path_is_valid_file && self.picked_path.is_some(),
-                                egui::TextEdit::singleline(&mut self.auto_file_names[i])
-                                    .background_color(if self.auto_file_valids[i] {
+                                egui::TextEdit::singleline(&mut self.outputname).background_color(
+                                    if self.outputname_valid {
                                         egui::Visuals::dark().extreme_bg_color
                                     } else {
                                         egui::Color32::DARK_RED
-                                    }),
+                                    },
+                                ),
                             )
-                            .labelled_by(sublabelname.id);
-                            ui.label(".".to_string() + if is_chorchor { "traj" } else { "path" });
+                            .labelled_by(outputnamelabel.id);
+                            ui.label(".".to_string() + &self.path_type.get_ext());
                         });
+                        if let FlipFileType::PathplannerAuto {
+                            is_chor: is_chorchor,
+                        } = self.path_type
+                        {
+                            for i in 0..self.auto_files.len() {
+                                let sublabelname = ui.label(format!(
+                                    "Path {} -- {}",
+                                    i + 1,
+                                    self.auto_files[i]
+                                        .file_name()
+                                        .unwrap()
+                                        .display()
+                                        .to_string()
+                                ));
+                                if self.use_curr_dir {
+                                    self.auto_file_prefs[i] =
+                                        self.auto_files[i].parent().unwrap().display().to_string()
+                                            + "\\";
+                                } else {
+                                    self.auto_file_prefs[i] = "C:\\".to_string();
+                                }
+                                self.auto_file_valids[i] = outputfile_valid_list(
+                                    &self.auto_file_names[i],
+                                    &self.auto_files[i].display().to_string(),
+                                    &self.auto_file_names[0..i],
+                                );
+                                ui.horizontal(|ui| {
+                                    ui.label(&self.auto_file_prefs[i]);
+                                    ui.add_enabled(
+                                        self.path_is_valid_file && self.picked_path.is_some(),
+                                        egui::TextEdit::singleline(&mut self.auto_file_names[i])
+                                            .background_color(if self.auto_file_valids[i] {
+                                                egui::Visuals::dark().extreme_bg_color
+                                            } else {
+                                                egui::Color32::DARK_RED
+                                            }),
+                                    )
+                                    .labelled_by(sublabelname.id);
+                                    ui.label(
+                                        ".".to_string() + if is_chorchor { "traj" } else { "path" },
+                                    );
+                                });
+                            }
+                        }
                     }
-                }
-            }
-            if !self.write_status.is_empty() {
-                ui.label(
-                    RichText::new(&self.write_status)
-                        .monospace()
-                        .color(if self.write_err {
-                            egui::Color32::RED
-                        } else {
-                            egui::Color32::GREEN
-                        }),
-                );
-            }
-            self.outputname_valid = outputfile_valid(
-                &self.outputname,
-                self.picked_path.as_ref().unwrap_or(&String::new()),
-            );
-            if let Some(path) = &self.picked_path {
-                if self.path_is_valid_file
-                    && self.outputname_valid
-                    && !path.is_empty()
-                    && (!matches!(
-                        self.path_type,
-                        FlipFileType::PathplannerAuto { is_chor: false }
-                            | FlipFileType::PathplannerAuto { is_chor: true }
-                    ) || self.auto_file_valids.iter().all(|b| *b))
-                {
-                    if ui.button("Flip").clicked() {
-                        let mut outputfile = PathBuf::from(&self.dir_prefx);
-                        outputfile.push(&self.outputname);
-                        outputfile.set_extension(self.path_type.get_ext());
-                        let stat = self.plotter.send_flip(
-                            self.picked_path.as_ref().unwrap().to_owned(),
-                            outputfile.display().to_string(),
-                            self.flip_same_alliance,
-                            Some(&self.auto_file_names),
-                        );
-                        self.write_status = format!("{:?}", stat);
-                        self.write_err = stat.is_err();
+                    if !self.write_status.is_empty() {
+                        ui.label(RichText::new(&self.write_status).monospace().color(
+                            if self.write_err {
+                                egui::Color32::RED
+                            } else {
+                                egui::Color32::GREEN
+                            },
+                        ));
                     }
-                }
-            }
-            if let Some(picked_pth) = &mut self.picked_path {
-                if self.path_is_valid_file {
-                    if self.recalc_path {
-                        self.plotter.reset();
-                        self.plotter
-                            .set_plot_type(&self.path_type, self.auto_files.clone());
-                        self.plotter
-                            .gen(
-                                picked_pth,
-                                self.robot_y_m,
-                                self.robot_x_m,
-                                self.flip_same_alliance,
-                            )
-                            .unwrap();
-                        self.recalc_path = false;
+                    self.outputname_valid = outputfile_valid(
+                        &self.outputname,
+                        self.picked_path.as_ref().unwrap_or(&String::new()),
+                    );
+                    if let Some(path) = &self.picked_path {
+                        if self.path_is_valid_file
+                            && self.outputname_valid
+                            && !path.is_empty()
+                            && (!matches!(
+                                self.path_type,
+                                FlipFileType::PathplannerAuto { is_chor: false }
+                                    | FlipFileType::PathplannerAuto { is_chor: true }
+                            ) || self.auto_file_valids.iter().all(|b| *b))
+                        {
+                            if ui.button("Flip").clicked() {
+                                let mut outputfile = PathBuf::from(&self.dir_prefx);
+                                outputfile.push(&self.outputname);
+                                outputfile.set_extension(self.path_type.get_ext());
+                                let stat = self.plotter.send_flip(
+                                    self.picked_path.as_ref().unwrap().to_owned(),
+                                    outputfile.display().to_string(),
+                                    self.flip_same_alliance,
+                                    Some(&self.auto_file_names),
+                                );
+                                self.write_status = format!("{:?}", stat);
+                                self.write_err = stat.is_err();
+                            }
+                        }
                     }
-                    self.plotter.plot(&col, ctx, ui).unwrap();
-                }
-            }
+                    if let Some(picked_pth) = &mut self.picked_path {
+                        if self.path_is_valid_file {
+                            if self.recalc_path {
+                                self.plotter.reset();
+                                self.plotter
+                                    .set_plot_type(&self.path_type, self.auto_files.clone());
+                                self.plotter
+                                    .gen(
+                                        picked_pth,
+                                        self.robot_y_m,
+                                        self.robot_x_m,
+                                        self.flip_same_alliance,
+                                    )
+                                    .unwrap();
+                                self.recalc_path = false;
+                            }
+                            self.plotter.plot(&col, ctx, ui).unwrap();
+                        }
+                    }
+                });
         });
 
         drop_file_preview(ctx);
