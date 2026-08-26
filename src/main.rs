@@ -31,7 +31,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "Choreo Path Flipper",
+        "Path Flipper",
         opts,
         Box::new(|_| Ok(Box::new(PathFlip::new()))),
     )
