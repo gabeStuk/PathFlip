@@ -2,7 +2,7 @@
 name = "fldmirr"
 authors = ["sponge2"]
 version = "1.1.1"
-edition = "2026"
+edition = "2024"
 
 [dependencies]
 serde_json={version = "1.0", features = ["preserve_order"]}
