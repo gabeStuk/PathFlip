@@ -292,7 +292,7 @@ impl eframe::App for PathFlip {
 
                     let rect_size = egui::Vec2::new(side_length_x as f32, side_length_y as f32);
                     Frame::new()
-                        .stroke(egui::Stroke::new(4.0, col))
+                        .stroke(egui::Stroke::new(4.0_f32, col))
                         .show(ui, |ui| {
                             ui.allocate_space(rect_size);
                         });

@@ -52,7 +52,7 @@ impl Default for ChoreoPlotter {
             sample_mirr_segs: Vec::new(),
             wp_squares: Vec::new(),
             wp_mirr_squares: Vec::new(),
-            bg_tex: Option::None,
+            bg_tex: None,
         }
     }
 }
@@ -82,7 +82,7 @@ impl Plotter for ChoreoPlotter {
             let s0 = &pair[0];
             let s1 = &pair[1];
             self.sample_segs
-                .push(vec![[s0.x as f64, s0.y as f64], [s1.x as f64, s1.y as f64]]);
+                .push(vec![[s0.x, s0.y], [s1.x, s1.y]]);
         }
 
         self.velocities
@@ -112,8 +112,8 @@ impl Plotter for ChoreoPlotter {
             .iter()
             .map(|wp| {
                 (
-                    PlotPoint::from([wp.x.val as f64, wp.y.val as f64]),
-                    wp.heading.val as f64,
+                    PlotPoint::from([wp.x.val, wp.y.val]),
+                    wp.heading.val,
                 )
             })
             .collect();
@@ -156,7 +156,7 @@ impl Plotter for ChoreoPlotter {
             .cursor_color(Color32::WHITE)
             .show(ui, |plot_ui| {
                 plot_ui.ctx().style_mut(|f| {
-                    f.visuals.override_text_color = Some(egui::Color32::WHITE);
+                    f.visuals.override_text_color = Some(Color32::WHITE);
                 });
                 plot_ui.image(PlotImage::new(
                     "bg",
@@ -173,14 +173,14 @@ impl Plotter for ChoreoPlotter {
                             vec![p3.add(p0.sub(p3).scale(0.5)).to_array()],
                         )
                         .color(*col)
-                        .radius(8.0),
+                        .radius(8.0_f32),
                     );
                     plot_ui.line(
                         Line::new("wp_square", pts.clone())
                         .color(*col)
                         .style(egui_plot::LineStyle::Solid)
                         .fill((pts.iter().map(|p| p[1]).sum::<f64>() / pts.len() as f64) as f32)
-                        .width(4.0),
+                        .width(4.0_f32),
                     );
                 }
                 for pts in &self.wp_mirr_squares {
@@ -192,14 +192,14 @@ impl Plotter for ChoreoPlotter {
                             vec![p3.add(p0.sub(p3).scale(0.5)).to_array()],
                         )
                         .color(col.blend(gray_blend))
-                        .radius(8.0),
+                        .radius(8.0_f32),
                     );
                     plot_ui.line(
                         Line::new("wp_mirr_square", pts.clone())
                             .color(col.blend(gray_blend))
                             .style(egui_plot::LineStyle::dashed_dense())
                             .fill((pts.iter().map(|p| p[1]).sum::<f64>() / pts.len() as f64) as f32)
-                            .width(4.0),
+                            .width(4.0_f32),
                     );
                 }
                 let mut sample_colors: Vec<Color32> = Vec::new();
@@ -218,18 +218,18 @@ impl Plotter for ChoreoPlotter {
                     let avg_vel = (self.velocities[i] + self.velocities[i + 1]) / 2.0;
                     let t = (avg_vel - min_vel) / range;
                     let color = color_lerp(
-                        egui::Color32::RED,
-                        egui::Color32::GREEN.blend(gray_blend),
+                        Color32::RED,
+                        Color32::GREEN.blend(gray_blend),
                         t,
                     );
-                    plot_ui.line(Line::new("sample", pts.clone()).color(color).width(4.0));
+                    plot_ui.line(Line::new("sample", pts.clone()).color(color).width(4.0_f32));
                     sample_colors.push(color);
                 }
                 for (i, pts) in self.sample_mirr_segs.iter().enumerate() {
                     plot_ui.line(
                         Line::new("sample_mirror", pts.clone())
                             .color(sample_colors[i].blend(gray_blend2))
-                            .width(4.0),
+                            .width(4.0_f32),
                     );
                 }
             });
@@ -278,7 +278,7 @@ impl Default for PathplannerPlotter {
             sample_mirr_segs: Vec::new(),
             rot_targets: Vec::new(),
             rot_targets_mirr: Vec::new(),
-            bg_tex: Option::None,
+            bg_tex: None,
         }
     }
 }
@@ -414,7 +414,7 @@ impl Plotter for PathplannerPlotter {
             .cursor_color(Color32::WHITE)
             .show(ui, |plot_ui| {
                 plot_ui.ctx().style_mut(|f| {
-                    f.visuals.override_text_color = Some(egui::Color32::WHITE);
+                    f.visuals.override_text_color = Some(Color32::WHITE);
                 });
                 plot_ui.image(PlotImage::new(
                     "bg",
@@ -431,14 +431,14 @@ impl Plotter for PathplannerPlotter {
                             vec![p3.add(p0.sub(p3).scale(0.5)).to_array()],
                         )
                         .color(*col)
-                        .radius(8.0),
+                        .radius(8.0_f32),
                     );
                     plot_ui.line(
                         Line::new("rot_targets", pts.clone())
                             .color(*col)
                             .style(egui_plot::LineStyle::Solid)
                             .fill((pts.iter().map(|p| p[1]).sum::<f64>() / pts.len() as f64) as f32)
-                            .width(4.0),
+                            .width(4.0_f32),
                     );
                 }
                 for pts in &self.rot_targets_mirr {
@@ -450,28 +450,28 @@ impl Plotter for PathplannerPlotter {
                             vec![p3.add(p0.sub(p3).scale(0.5)).to_array()],
                         )
                         .color(col.blend(gray_blend))
-                        .radius(8.0),
+                        .radius(8.0_f32),
                     );
                     plot_ui.line(
                         Line::new("rot_mirr_targets", pts.clone())
                             .color(col.blend(gray_blend))
                             .style(egui_plot::LineStyle::dashed_dense())
                             .fill((pts.iter().map(|p| p[1]).sum::<f64>() / pts.len() as f64) as f32)
-                            .width(4.0),
+                            .width(4.0_f32),
                     );
                 }
                 for pts in &self.sample_segs {
                     plot_ui.line(
                         Line::new("sample_segs", pts.clone())
                             .color(Color32::BLUE)
-                            .width(4.0),
+                            .width(4.0_f32),
                     );
                 }
                 for pts in &self.sample_mirr_segs {
                     plot_ui.line(
                         Line::new("sample_mirr_segs", pts.clone())
                             .color(Color32::BLUE.blend(gray_blend2))
-                            .width(4.0),
+                            .width(4.0_f32),
                     );
                 }
             });
@@ -582,7 +582,7 @@ impl Default for DualPlotter {
             pathplanner: Default::default(),
             plot_type: FlipFileType::Choreo,
             auto_files: Vec::new(),
-            bg_tex: Option::None,
+            bg_tex: None,
         }
     }
 }
@@ -657,7 +657,7 @@ impl Plotter for DualPlotter {
         match self.plot_type {
             FlipFileType::Choreo => {
                 self.choreo
-                    .send_flip(inputfile, outputfile, is_same_alliance, Option::None)
+                    .send_flip(inputfile, outputfile, is_same_alliance, None)
             }
             FlipFileType::Pathplanner => {
                 self.pathplanner
@@ -676,7 +676,7 @@ impl Plotter for DualPlotter {
                                 .display()
                                 .to_string(),
                             is_same_alliance,
-                            Option::None,
+                            None,
                         )?;
                     }
                 }
@@ -700,7 +700,7 @@ impl Plotter for DualPlotter {
                                 .display()
                                 .to_string(),
                             is_same_alliance,
-                            Option::None,
+                            None,
                         )?;
                     }
                 }
@@ -724,9 +724,9 @@ impl DualPlotter {
     }
 }
 
-fn color_lerp(low: egui::Color32, high: egui::Color32, t: f64) -> egui::Color32 {
+fn color_lerp(low: Color32, high: Color32, t: f64) -> Color32 {
     let t = t.clamp(0.0, 1.0);
-    egui::Color32::from_rgb(
+    Color32::from_rgb(
         (low.r() as f64 * (1.0 - t) + high.r() as f64 * t) as u8,
         (low.g() as f64 * (1.0 - t) + high.g() as f64 * t) as u8,
         (low.b() as f64 * (1.0 - t) + high.b() as f64 * t) as u8,
@@ -756,12 +756,12 @@ fn draw_rotate_square_rect(center: [f64; 2], width: f64, height: f64, angle: f64
     let mut closed_corners = corners.clone();
     closed_corners.push(corners[0]);
 
-    return closed_corners;
+    closed_corners
 }
 
-fn format_custom(value: &serde_json::Value, in_array: bool, indent: usize) -> String {
+fn format_custom(value: &Value, in_array: bool, indent: usize) -> String {
     match value {
-        serde_json::Value::Object(map) => {
+        Value::Object(map) => {
             if in_array {
                 let entries = map
                     .iter()
@@ -787,7 +787,7 @@ fn format_custom(value: &serde_json::Value, in_array: bool, indent: usize) -> St
                 format!("{{\n{}\n{}}}", entries, indent_str)
             }
         }
-        serde_json::Value::Array(arr) => {
+        Value::Array(arr) => {
             if in_array {
                 let items: Vec<String> =
                     arr.iter().map(|v| format_custom(v, true, indent)).collect();
@@ -797,10 +797,10 @@ fn format_custom(value: &serde_json::Value, in_array: bool, indent: usize) -> St
                 let all_prim: bool = arr.iter().all(|f| {
                     matches!(
                         f,
-                        serde_json::Value::Null
-                            | serde_json::Value::Bool(_)
-                            | serde_json::Value::Number(_)
-                            | serde_json::Value::String(_)
+                        Value::Null
+                            | Value::Bool(_)
+                            | Value::Number(_)
+                            | Value::String(_)
                     )
                 });
                 let entries = arr
