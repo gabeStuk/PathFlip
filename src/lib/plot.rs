@@ -161,7 +161,7 @@ impl Plotter for ChoreoPlotter {
                 plot_ui.image(PlotImage::new(
                     "bg",
                     self.bg_tex.as_ref().unwrap().id(),
-                    PlotPoint::new(flip::FIELD_X / 2.0, flip::FIELD_Y / 2.0),
+                    PlotPoint::new(0, 0),
                     [flip::FIELD_X as f32, flip::FIELD_Y as f32],
                 ));
                 for pts in &self.wp_squares {
@@ -419,7 +419,7 @@ impl Plotter for PathplannerPlotter {
                 plot_ui.image(PlotImage::new(
                     "bg",
                     self.bg_tex.as_ref().unwrap().id(),
-                    PlotPoint::new(flip::FIELD_X / 2.0, flip::FIELD_Y / 2.0),
+                    PlotPoint::new(0, 0),
                     [flip::FIELD_X as f32, flip::FIELD_Y as f32],
                 ));
                 for pts in &self.rot_targets {

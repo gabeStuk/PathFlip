@@ -14,8 +14,8 @@ pub trait Flippable {
 }
 
 pub fn flip_xaxis(x: f64, y: f64) -> [f64; 2] {
-    [x, FIELD_Y - y]
+    [x, -y]
 }
 pub fn flip_yaxis(x: f64, y: f64) -> [f64; 2] {
-    [FIELD_X - x, y]
+    [-x, y]
 }

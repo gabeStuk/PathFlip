@@ -32,11 +32,11 @@ impl Vec2d {
     }
 
     pub fn option_from_pathpoint(pointopt: &Option<PathPoint>) -> Option<Self> {
-        return if pointopt.is_some() {
-            Option::Some(Self::from_pathpoint(pointopt.as_ref().unwrap()))
+        if pointopt.is_some() {
+            Some(Self::from_pathpoint(pointopt.as_ref().unwrap()))
         } else {
-            Option::None
-        };
+            None
+        }
     }
 
     pub fn add(self, other: Vec2d) -> Vec2d {
